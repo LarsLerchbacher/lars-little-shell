@@ -15,6 +15,7 @@ Scope {
 	property string foregroundC: isDark ? "white": "dimgrey"
 	property string shadowC: isDark ? "white": "dark"
 	property string accentC: "peachpuff"
+	property string hoverC: "#AAAAAA"
 	Variants {
 		model: Quickshell.screens;
 
@@ -86,17 +87,18 @@ Scope {
 					width: 40
 					height: 40
 					radius: height / 6
+					color: backgroundC
 
 					Rectangle {
 						anchors.centerIn: parent
 						width: parent.width / 3 * 2
 						height: parent.height / 3 * 2
 						radius: parent.radius
-						color: powerHover.hovered ? "#AAAAAA" : backgroundC
+						color: powerHover.hovered ? hoverC : backgroundC
 						Text {
 							anchors.centerIn: parent
 							text: "⏻"
-							color: powerHover.hovered ? "white" : foregroundC
+							color: powerHover.hovered ? backgroundC : foregroundC
 							font.pointSize: 16
 							font.bold: true
 						}
