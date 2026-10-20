@@ -126,6 +126,7 @@ Scope {
 
 				RectangularShadow {
 					anchors.fill: systemTray 
+					visible: systemTray.visible
 					offset.x: 5
 					offset.y: 5
 					blur: 0
@@ -146,6 +147,13 @@ Scope {
 					height: 40
 					color: backgroundC
 					radius: height / 6
+					Behavior on width {
+    						NumberAnimation {
+							duration: 250
+							easing.type: Easing.OutCubic
+						}
+					}
+
 					RowLayout {
 						id: workspaceBar
 						anchors {
@@ -188,6 +196,20 @@ Scope {
 					height: 40
 					color: backgroundC
 					radius: height / 6
+					Behavior on width {
+    						NumberAnimation {
+							duration: 250
+							easing.type: Easing.OutCubic
+						}
+					}
+					Behavior on visible {
+    						NumberAnimation {
+							duration: 250
+							easing.type: Easing.OutCubic
+						}
+					}
+
+
 					RowLayout {
 						id: systemTrayRow
 						anchors {
