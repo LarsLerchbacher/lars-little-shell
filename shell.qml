@@ -5,17 +5,35 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell.Services.SystemTray
+import Quickshell.Networking
 import Niri
+import "."
+import "components"
 
 Scope {
 	id: root
 	property string time
-	property bool isDark: false 
-	property string backgroundC: isDark ? "black": "white"
-	property string foregroundC: isDark ? "white": "dimgrey"
-	property string shadowC: isDark ? "white": "dark"
-	property string accentC: "peachpuff"
-	property string hoverC: "#AAAAAA"
+	property string networkState
+	property var networks: []
+	function updateNetworks() {
+		let result = [];
+
+		for (let i = 0; i < Networking.devices.values.length; i++) {
+			let device = Networking.devices.values[i];
+
+			if (device.type !== DeviceType.Wifi)
+				continue;
+
+			device.scannerEnabled = true;
+			for (let j = 0; j < device.networks.values.length; j++) {
+				result.push(device.networks.values[j]);
+			}
+
+			networks = result;
+		}
+	}
+	Component.onCompleted: updateNetworks()
+
 	Variants {
 		model: Quickshell.screens;
 
@@ -34,29 +52,15 @@ Scope {
 
 				implicitHeight: 50
 
-				RectangularShadow {
-					anchors.fill: clock
-					offset.x: 5
-					offset.y: 5
-					blur: 0
-					radius: clock.radius
-					color: shadowC
-				}
-
-				Rectangle {
+				Bubble {
 					id: clock
-					anchors.verticalCenter: parent.verticalCenter
 					anchors.centerIn: parent
-					border.width: 2
-					border.color: accentC
 					width: 80
 					height: 40
-					color: backgroundC
-					radius: height / 6
 					Text {
 						anchors.centerIn: parent
 						text: time
-						color: foregroundC
+						color: Colors.foregroundC
 						font.pointSize: 16
 						font.bold: true
 					}
@@ -64,41 +68,27 @@ Scope {
 					MouseArea {
 						anchors.fill: clock
 						// Calendar is broken
-						//onClicked: mediaMenu.visible = !mediaMenu.visible
+						onClicked: calendar.visible = !calendar.visible
 					}
 				}
 				
-				RectangularShadow {
-					anchors.fill: power 
-					offset.x: 5
-					offset.y: 5
-					blur: 0
-					radius: power.radius
-					color: shadowC
-				}
-
-				Rectangle {
+				Bubble {
 					id: power 
-					anchors.verticalCenter: parent.verticalCenter
 					anchors.right: parent.right
 					anchors.margins: 20
-					border.width: 2
-					border.color: accentC
 					width: 40
 					height: 40
-					radius: height / 6
-					color: backgroundC
 
 					Rectangle {
 						anchors.centerIn: parent
 						width: parent.width / 3 * 2
 						height: parent.height / 3 * 2
 						radius: parent.radius
-						color: powerHover.hovered ? hoverC : backgroundC
+						color: powerHover.hovered ? Colors.hoverC : Colors.backgroundC
 						Text {
 							anchors.centerIn: parent
 							text: "⏻"
-							color: powerHover.hovered ? backgroundC : foregroundC
+							color: powerHover.hovered ? Colors.backgroundC : Colors.foregroundC
 							font.pointSize: 16
 							font.bold: true
 						}
@@ -115,47 +105,49 @@ Scope {
 					}
 				}
 
-
-
-				RectangularShadow {
-					anchors.fill: workspaceBubble
-					offset.x: 5
-					offset.y: 5
-					blur: 0
-					radius: clock.radius
-					color: shadowC
-				}
-
-				RectangularShadow {
-					anchors.fill: systemTray 
-					visible: systemTray.visible
-					offset.x: 5
-					offset.y: 5
-					blur: 0
-					radius: clock.radius
-					color: shadowC
-				}
-
-
-
-				Rectangle {
-					id: workspaceBubble
-					anchors.left: parent.left 
-					anchors.verticalCenter: parent.verticalCenter
-					border.width: 2
-					border.color: accentC
-					anchors.margins: 20
-					width: workspaceBar.width + 50
+				Bubble {
+					id: network 
+					anchors.right: power.left
+					anchors.margins: 10
+					width: 40
 					height: 40
-					color: backgroundC
-					radius: height / 6
-					Behavior on width {
-    						NumberAnimation {
-							duration: 250
-							easing.type: Easing.OutCubic
+
+					Rectangle {
+						anchors.centerIn: parent
+						width: parent.width / 3 * 2
+						height: parent.height / 3 * 2
+						radius: parent.radius
+						color: netHover.hovered ? Colors.hoverC : Colors.backgroundC
+						Text {
+							id: networkText
+							anchors.centerIn: parent
+							text: networkState
+							font.family: "JetBrainsMono Nerd Font"
+							color: netHover.hovered ? Colors.backgroundC : Colors.foregroundC
+							font.pointSize: 16
+							font.bold: true
 						}
 					}
 
+					HoverHandler {
+						id: netHover
+					}
+
+					MouseArea {
+						id: netMouse 
+						anchors.fill: network 
+						onClicked: networkMenu.visible = !networkMenu.visible
+					}
+				}
+
+
+				Bubble {
+					id: workspaceBubble
+					anchors.left: parent.left 
+					anchors.margins: 20
+					width: workspaceBar.width + 50
+					height: 40
+					
 					RowLayout {
 						id: workspaceBar
 						anchors {
@@ -172,7 +164,7 @@ Scope {
 								width: 15
 								height: 15
 								radius: 4
-								color: model.isActive ? foregroundC : "peachpuff"
+								color: model.isActive ? Colors.shadowC : Colors.hoverC
 								MouseArea {
 									anchors.fill: parent
 									cursorShape: Qt.PointingHandCursor
@@ -186,31 +178,13 @@ Scope {
 
 				}
 
-				Rectangle {
+				Bubble {
 					id:systemTray 
 					visible: trayRepeater.count > 0
-					anchors.right: power.left 
-					anchors.verticalCenter: parent.verticalCenter
-					border.width: 2
-					border.color: accentC 
-					anchors.margins: 20
+					anchors.right: network.left 
+					anchors.margins: 10
 					width: systemTrayRow.width + 50
 					height: 40
-					color: backgroundC
-					radius: height / 6
-					Behavior on width {
-    						NumberAnimation {
-							duration: 250
-							easing.type: Easing.OutCubic
-						}
-					}
-					Behavior on visible {
-    						NumberAnimation {
-							duration: 250
-							easing.type: Easing.OutCubic
-						}
-					}
-
 
 					RowLayout {
 						id: systemTrayRow
@@ -266,38 +240,105 @@ Scope {
 				}
 
 				PopupWindow {
-					id: mediaMenu 
+					id: calendar 
 					anchor.window: bar 
 					anchor.rect.x: parentWindow.width / 2 - width / 2
 					anchor.rect.y: parentWindow.height
+					implicitWidth: 500
+					implicitHeight: 300
 					visible: false 
 					color: "transparent"
-					RectangularShadow {
-						anchors.fill: mediaMenuBox 
-						visible: mediaMenuBox.visible
-						offset.x: 5
-						offset.y: 5
-						blur: 0
-						radius: mediaMenuBox.radius
-						color: shadowC
-					}
-					Rectangle {
-						id: mediaMenuBox
-						anchors.verticalCenter: parent.verticalCenter
+					Bubble {
+						id: calendarBox
 						anchors.centerIn: parent
-						border.width: 2
-						border.color: accentC
-						width: mediaMenuContent.width + 30
-						height: mediaMenuContent.height + 30
-						color: backgroundC
-						radius: clock.height / 6
+						width: parent.width - 9
+						height: parent.height - 9
 						Rectangle {
-							id: mediaMenuContent
+							id: calendarContent
 							anchors.centerIn: parent
 							color: "transparent"
 							Text {
 								anchors.centerIn: parent
 								text: "Calendar"
+							}
+						}
+					}
+				}
+
+				PopupWindow {
+					id: networkMenu
+					anchor.window: bar 
+					anchor.rect.x: parentWindow.width - width - 10
+					anchor.rect.y: parentWindow.height + 10
+					implicitWidth: 250
+    					implicitHeight: networkContentColumn.implicitHeight + 10
+					visible: false 
+					color: "transparent"
+					Rectangle {
+						id: networkContent 
+						anchors.centerIn: parent
+						color: "transparent"
+						ColumnLayout{
+							id: networkContentColumn 
+							anchors {
+								horizontalCenter: parent.horizontalCenter
+								verticalCenter: parent.verticalCenter
+							}
+							spacing: 5
+
+							Repeater{
+								model: networks
+								delegate: Item {
+									id: networkDelegate
+									implicitWidth: networkBubble.width
+									implicitHeight: networkBubble.height
+
+									required property var modelData
+									property var network: modelData
+									property bool deleteUnlocked: false
+									Bubble {
+										id: networkBubble
+										anchors.centerIn: parent
+										implicitWidth: networkBubbleText.width + 2 * 40
+										implicitHeight: networkBubbleText.height + 2 * 10
+										color: networkBubbleHoverHandler.hovered ? Colors.hoverC : parent.network.connected ? Colors.connected : parent.network.stateChanging ? Colors.connecting: parent.deleteUnlocked ? Colors.deleteUnlocked : Colors.backgroundC
+										Text {
+											id: networkBubbleText
+											anchors {
+											    left: parent.left
+											    right: parent.right
+											    verticalCenter: parent.verticalCenter
+											    leftMargin: 10
+											    rightMargin: 10
+											}
+											text: network.name
+											elide: Text.ElideRight
+                									horizontalAlignment: Text.AlignLeft
+										}
+
+										HoverHandler {
+											id: networkBubbleHoverHandler
+										}
+
+										MouseArea {
+											id: networkBubbleMouseArea
+											anchors.fill: parent 
+											acceptedButtons: Qt.LeftButton | Qt.RightButton
+											onClicked: (mouse) => {
+												if (mouse.button === Qt.LeftButton)
+												{
+													if (networkDelegate.deleteUnlocked) {networkDelegate.network.forget();networkDelegate.deleteUnlocked = false;}
+													else if (networkDelegate.network.connected) networkDelegate.network.disconnect();
+													else networkDelegate.network.connect();												}
+												else if (mouse.button === Qt.RightButton) 
+												{
+													networkDelegate.deleteUnlocked = !networkDelegate.deleteUnlocked;
+												}
+											}
+										}
+									}
+
+								}
 							}
 						}
 					}
@@ -323,6 +364,60 @@ Scope {
 		repeat: true
 		onTriggered: dateProc.running = true
 	}
+
+	Timer {
+		interval: 1000
+		running: true
+		repeat: true
+		onTriggered: root.updateNetworks();
+	}
+
+
+	// Network
+	Timer {
+		interval: 2000
+		running: true
+		repeat: true
+		onTriggered: () => {
+			Networking.checkConnectivity()
+			if (Networking.connectivity === NetworkConnectivity.None)
+			{
+				networkState = "󰖪";
+			}
+			else
+			{
+				let ethernetConnected = false;
+				let activeWifiNetworks = {};
+				let bestWifiStrength = 0;
+				for (let i = 0; i < Networking.devices.values.length; i++)
+				{
+					let device = Networking.devices.values[i];
+					if (device.connected === true)
+					{
+						if (device.type === DeviceType.Wired) ethernetConnected = true;
+						else
+						{
+							for (let j = 0; j < device.networks.values.length; j++)
+							{
+								let network = device.networks.values[j];
+								if (network.connected && network.signalStrength > bestWifiStrength) bestWifiStrength = network.signalStrength;
+							}
+						}
+					}
+
+				}
+
+				if (bestWifiStrength > 0) 
+				{
+					if (bestWifiStrength > 0.75) networkState = "󰤨";
+					else if (bestWifiStrength > 0.5) networkState = "󰤥";
+					else if (bestWifiStrength > 0.25) networkState = "󰤢";
+					else networkState = "󰤟" ;
+				}
+				else if (ethernetConnected) networkState = "󰈀";
+			}
+		}
+	}	
 
 	Niri {
 		id: niri
