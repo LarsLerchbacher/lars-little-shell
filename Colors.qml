@@ -10,5 +10,5 @@ QtObject {
 	property string hoverC: "#AAAAAA"
 	property string connected: "#74A179"
 	property string connecting: "#7493A1"
-	property string deleteUnlocked: "#B33E3E"
+	property string dangerC: "#B33E3E"
 }
