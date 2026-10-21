@@ -311,6 +311,7 @@ Scope {
 											    leftMargin: 10
 											    rightMargin: 10
 											}
+											color: Colors.shadowC
 											text: network.name
 											elide: Text.ElideRight
                 									horizontalAlignment: Text.AlignLeft

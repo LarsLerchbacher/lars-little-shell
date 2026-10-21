@@ -6,7 +6,6 @@ QtObject {
 	property string backgroundC: isDark ? "black": "white"
 	property string foregroundC: isDark ? "white": "dimgrey"
 	property string shadowC: isDark ? "white": "dark"
-	//property string accentC: "peachpuff"
 	property string accentC: shadowC
 	property string hoverC: "#AAAAAA"
 	property string connected: "#74A179"
