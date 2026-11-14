@@ -79,8 +79,7 @@ Scope {
 
 					MouseArea {
 						anchors.fill: clock
-						// Calendar is broken
-						onClicked: multiPurpPopup.visible = !multiPurpPopup.visible
+						onClicked: { powerMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; netPswdMenu.visible = false; multiPurpPopup.visible = !multiPurpPopup.visible; }
 					}
 				}
 				
@@ -113,7 +112,7 @@ Scope {
 					MouseArea {
 						id: powerMouse
 						anchors.fill: power 
-						onClicked: () => {powerMenu.visible = !powerMenu.visible; networkMenu.visible = false; bltMenu.visible = false;}
+						onClicked: () => {netPswdMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false;powerMenu.visible = !powerMenu.visible;}
 					}
 				}
 
@@ -148,7 +147,7 @@ Scope {
 					MouseArea {
 						id: netMouse 
 						anchors.fill: network 
-						onClicked: () => {networkMenu.visible = !networkMenu.visible; powerMenu.visible = false; bltMenu.visible = false;}
+						onClicked: () => {netPswdMenu.visible = false; powerMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false; networkMenu.visible = !networkMenu.visible;}
 					}
 				}
 				
@@ -183,7 +182,7 @@ Scope {
 					MouseArea {
 						id: bltMouse 
 						anchors.fill: bluetooth 
-						onClicked: () => {bltMenu.visible = !bltMenu.visible; networkMenu.visible = false; powerMenu.visible = false; }
+						onClicked: () => {netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; bltMenu.visible = !bltMenu.visible;}
 					}
 				}	
 				
@@ -950,7 +949,7 @@ Scope {
 									Bubble {
 										id: powerOptionBubble
 										anchors.centerIn: parent
-										implicitWidth: 100//powerOptionBubbleText.width + 2 * 20
+										implicitWidth: 100
 										implicitHeight: powerOptionBubbleText.height + 2 * 10
 										color: powerOptionBubbleHoverHandler.hovered ? Colors.hoverC : Colors.backgroundC
 										Text {
