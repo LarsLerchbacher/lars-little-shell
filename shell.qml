@@ -1,16 +1,20 @@
 //@ pragma UseQApplication
-import Quickshell
-import Quickshell.Io
-import QtQuick
-import QtQuick.Effects
-import QtQuick.Layouts
-import Quickshell.Wayland
-import Quickshell.Networking
-import Quickshell.Bluetooth
-import Quickshell.Services.SystemTray
-import Niri
 import "."
 import "components"
+import Niri
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Io
+import Quickshell.Networking
+import Quickshell.Services.Notifications
+import Quickshell.Services.Mpris 
+import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
+import Quickshell.Wayland
 
 Scope {
 	id: root
@@ -19,6 +23,8 @@ Scope {
 	property string bltState
 	property var networks: []
 	property var bltDevices: []
+	property bool dnd: false 
+	property var notifications: []
 	function updateNetworks() {
 		let result = [];
 
@@ -66,14 +72,15 @@ Scope {
 						anchors.centerIn: parent
 						text: time
 						color: Colors.foregroundC
-						font.pointSize: 16
+						font.family: "Jetbrains Mono"
+						font.pointSize: 14
 						font.bold: true
 					}
 
 					MouseArea {
 						anchors.fill: clock
 						// Calendar is broken
-						onClicked: calendar.visible = !calendar.visible
+						onClicked: multiPurpPopup.visible = !multiPurpPopup.visible
 					}
 				}
 				
@@ -106,7 +113,7 @@ Scope {
 					MouseArea {
 						id: powerMouse
 						anchors.fill: power 
-						onClicked: powerMenu.visible = !powerMenu.visible
+						onClicked: () => {powerMenu.visible = !powerMenu.visible; networkMenu.visible = false; bltMenu.visible = false;}
 					}
 				}
 
@@ -141,7 +148,7 @@ Scope {
 					MouseArea {
 						id: netMouse 
 						anchors.fill: network 
-						onClicked: networkMenu.visible = !networkMenu.visible
+						onClicked: () => {networkMenu.visible = !networkMenu.visible; powerMenu.visible = false; bltMenu.visible = false;}
 					}
 				}
 				
@@ -176,9 +183,33 @@ Scope {
 					MouseArea {
 						id: bltMouse 
 						anchors.fill: bluetooth 
-						onClicked: bltMenu.visible = !bltMenu.visible
+						onClicked: () => {bltMenu.visible = !bltMenu.visible; networkMenu.visible = false; powerMenu.visible = false; }
 					}
 				}	
+				
+				Bubble {
+					id: battery 
+					anchors.right: bluetooth.left
+					anchors.margins: 10
+					width: batteryText.width + 2 * 10
+					height: 40
+
+					Rectangle {
+						anchors.centerIn: parent
+						width: parent.width / 3 * 2
+						height: parent.height / 3 * 2
+						radius: parent.radius
+						color: Colors.backgroundC
+						Text {
+							id: batteryText 
+							anchors.centerIn: parent
+							text: UPower.displayDevice.state === UPowerDeviceState.Charging || UPower.displayDevice.state == UPowerDeviceState.PendingCharge ? "\ueea1  " + Math.round(UPower.displayDevice.percentage * 100) + "%" : UPower.displayDevice.percentage >= 0.75 ? "\uf240  " + Math.round(UPower.displayDevice.percentage * 100) + "%" : UPower.displayDevice.percentage >= 0.5 ? "\uf241  " + Math.round(UPower.displayDevice.percentage * 100) + "%" : UPower.displayDevice.percentage >= 0.25 ? "\uf243  " + Math.round(UPower.displayDevice.percentage * 100) + "%": "\uf244  " + Math.round(UPower.displayDevice.percentage * 100) + "%"
+							font.family: "JetBrainsMono Nerd Font"
+							color: UPower.displayDevice.state === UPowerDeviceState.Charging || UPower.displayDevice.state == UPowerDeviceState.PendingCharge ? Colors.connected : UPower.displayDevice.percentage < 0.25 ? Colors.dangerC : Colors.foregroundC
+							font.bold: true
+						}
+					}
+				}		
 
 
 				Bubble {
@@ -221,7 +252,7 @@ Scope {
 				Bubble {
 					id:systemTray 
 					visible: trayRepeater.count > 0
-					anchors.right: bluetooth.left 
+					anchors.right: battery.left 
 					anchors.margins: 10
 					width: systemTrayRow.width + 50
 					height: 40
@@ -280,26 +311,312 @@ Scope {
 				}
 
 				PopupWindow {
-					id: calendar 
+					id: multiPurpPopup 
 					anchor.window: bar 
-					anchor.rect.x: parentWindow.width / 2 - width / 2
+					grabFocus: true
+					anchor.rect.x: parentWindow.width / 2 - (width / 2)
 					anchor.rect.y: parentWindow.height
-					implicitWidth: 500
-					implicitHeight: 300
+					implicitWidth: 710
+					implicitHeight: 800
 					visible: false 
 					color: "transparent"
-					Bubble {
-						id: calendarBox
-						anchors.centerIn: parent
-						width: parent.width - 9
-						height: parent.height - 9
-						Rectangle {
-							id: calendarContent
-							anchors.centerIn: parent
-							color: "transparent"
-							Text {
-								anchors.centerIn: parent
-								text: "Calendar"
+					Rectangle {
+						id: multiPurpContent
+						implicitHeight: 800
+						implicitWidth: 700
+						color: "transparent"
+						ColumnLayout {
+							id: multiPurpTop
+							implicitHeight: 600
+							implicitWidth: 700
+							spacing: 10
+
+							RowLayout {
+								id: multiPurpColumn
+								implicitHeight: 350
+								implicitWidth: 700
+
+								spacing: 10
+								ColumnLayout {
+									Layout.alignment: AlignLeft
+									implicitWidth: 350
+									implicitHeight: 350
+									spacing: 10
+									Bubble {
+										id: calendarBubble
+										Layout.alignment: Qt.AlignCenter
+										width: parent.width - 9
+										height: parent.height - 9
+										Rectangle {
+											anchors.centerIn: parent
+											color: "transparent"
+											Text {
+												anchors.centerIn: parent
+												text: "Calendar"
+											}
+										}
+									}
+
+								}
+								
+								Bubble {	
+									width: 350
+									height: 340
+									z: -1
+									Layout.topMargin: 10
+									
+									Text {
+										text: "YOU HAVE NO NOTIFICATIONS"
+										anchors.centerIn: parent
+										visible: notificationServer.trackedNotifications.values.length === 0
+										font.pointSize: 14
+										font.family: "Jetbrains Mono"
+										color: Colors.foregroundC
+										font.bold: true
+									}
+
+									Flickable {
+										anchors.fill: parent
+										id: notificationFlickable
+
+										Layout.preferredWidth: 330
+										Layout.preferredHeight: 280
+										Layout.minimumHeight: 0
+
+										clip: true
+										contentWidth: width
+										contentHeight: notificationColumn.implicitHeight
+
+										boundsBehavior: Flickable.StopAtBounds
+										anchors.margins: 10
+
+										ColumnLayout {
+											spacing: 5
+											width: notificationScroll.availableWidth
+											Layout.alignment: Qt.AlignCenter
+
+											Repeater {
+												model: notificationServer.trackedNotifications
+												delegate: Item {
+													Layout.alignment: Qt.AlignLeft
+													required property var modelData
+													height: 65
+													width: 325
+													Bubble {
+														id: notificationBubble
+														Layout.alignment: Qt.AlignCenter
+														width: 325
+														height: 65
+														Rectangle {
+															color: "transparent"
+															anchors.fill: parent
+															anchors.margins: {
+																left: 10
+																right: 10
+															}
+															RowLayout {
+																anchors.fill: parent
+																spacing: 10
+																Image {
+																	id: notifImg
+																	source: modelData.appIcon
+																	sourceSize.width: modelData.appIcon != "" ? 50 : 0
+																	sourceSize.height: modelData.appIcon != "" ? 50 : 0
+																}
+																
+																ColumnLayout {
+																	RowLayout {
+																		Layout.preferredWidth: 300 - notifImg.sourceSize.width
+																		Layout.alignment: Qt.AlignTop
+																		
+																		Text {
+																			text: modelData.appName												
+																			color: Colors.foregroundC
+																			Layout.alignment: Qt.AlignLeft
+																		}
+																		Rectangle {
+																			id: closeBtn
+																			Layout.alignment: Qt.AlignRight
+																			anchors.margins: 5
+																			color: notCloseHover.hovered? Colors.dangerC : Colors.backgroundC
+																			border.color: Colors.dangerC
+																			border.width: 2
+																			radius: 6
+																			implicitWidth: 20
+																			implicitHeight: 20
+																			Text {
+																				id: closeNot
+																				anchors.centerIn: parent
+																				text: "X"
+																				color: notCloseHover.hovered? Colors.backgroundC : Colors.dangerC
+																			}
+																			MouseArea {
+																				anchors.fill: closeBtn 
+																				onClicked: modelData.dismiss()
+																			}
+																			
+																			HoverHandler {
+																				id: notCloseHover
+																			}
+																		}
+																	}
+																	Text {
+																		color: Colors.foregroundC
+																		text: modelData.summary
+																	}
+																}
+															}
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+							Bubble {
+								id: mediaPlayer
+								width: 700
+								height: 150
+								Layout.alignment: Qt.AlignBottom
+								anchors.verticalCenter: undefined
+								Text {
+									id: nothingPlaying
+									text: "NOTHING IS PLAYING"
+									color: Colors.foregroundC
+									font.pointSize: 14
+									font.family: "Jetbrains Mono"
+									font.bold: true
+									anchors.centerIn: parent
+									visible: Mpris.players.values.length === 0
+								}	
+								
+								ColumnLayout {
+									anchors.fill: parent
+									Layout.alignment: Qt.AlignVCenter
+									visible: !nothingPlaying.visible
+									spacing: 5
+									Text {
+										Layout.margins: {
+											top: 5
+										}
+										text: Mpris.players.values[0].trackTitle + " - " + Mpris.players.values[0].trackArtist	
+										anchors.horizontalCenter: parent.horizontalCenter
+										font.family: "Jetbrains Mono"
+										font.pointSize: 14
+										font.bold: true
+										color: Colors.foregroundC
+										elide: Text.ElideRight
+										horizontalAlignment: Text.AlignHCenter
+									}
+									
+									RowLayout {
+										spacing: 5
+										Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
+										height: 10
+										
+										Text {
+											id: musicPos
+											color: Colors.foregroundC
+											text: "00:00"
+										}
+
+										Slider {
+											id: musicControl
+											from: 0
+											to: Mpris.players.values[0].length
+											stepSize: 1
+											Layout.alignment: Qt.AlignHCenter
+											background: Bubble {
+												anchors.verticalCenter: undefined
+												x: musicControl.leftPadding
+												y: musicControl.topPadding + musicControl.availableHeight / 2 - height / 2
+												implicitWidth: 350
+												implicitHeight: 20
+												width: musicControl.availableWidth
+												height: implicitHeight
+												
+												Rectangle {
+													width: musicControl.visualPosition * parent.width
+													height: parent.height
+													color: Colors.connected
+													border.color: Colors.shadowC
+													border.width: 2
+													radius: 6
+												}
+											}
+											
+											handle: Bubble {
+												anchors.verticalCenter: undefined
+												x: musicControl.leftPadding + musicControl.visualPosition * (musicControl.availableWidth - width)
+												y: musicControl.topPadding + musicControl.availableHeight / 2 - height / 2
+												implicitWidth: 26
+												implicitHeight: 26	
+												color: musicControl.pressed ? Colors.hoverC : Colors.backgroundC
+											}
+											
+											onMoved: { Mpris.players.values[0].position = position * Mpris.players.values[0].length;}
+											
+											Timer {
+												interval: Mpris.players.values[0].isPlaying ? 500 : 2000
+												running: !nothingPlaying.visible
+												repeat: true
+												onTriggered: {
+													musicControl.value = Mpris.players.values[0].position;
+													musicPos.text = String(Math.floor(Mpris.players.values[0].position / 60)).padStart(2, '0') + ":" + String(Math.round(Mpris.players.values[0].position % 60, 2)).padStart(2, '0');
+													musicLength.text = String(Math.floor(Mpris.players.values[0].length / 60)).padStart(2, '0') + ":" + String(Math.round(Mpris.players.values[0].length % 60, 2)).padStart(2, '0');
+												}
+											}
+										}
+										
+										Text {
+											id: musicLength
+											text: "00:00"
+											color: Colors.foregroundC
+											Layout.leftMargin: 5
+										}
+									}
+									
+									RowLayout {
+										anchors.fill: parent
+
+										BubbleButton {
+											id: prevBtn
+											label: "󰒮"
+											anchors.right: pauseBtn.left
+											anchors.top: parent.top
+											anchors.margins: {
+												bottom: 100
+											}
+											bg_color: Colors.backgroundC
+											onClick: Mpris.players.values[0].previous
+										}
+
+										BubbleButton {
+											id: pauseBtn
+											anchors.horizontalCenter: parent.horizontalCenter
+											anchors.top: parent.top
+											anchors.margins: {
+												bottom: 100
+											}
+											label: Mpris.players.values[0].isPlaying ? "󰏤": "󰐊"
+											bg_color: Colors.backgroundC
+											onClick: Mpris.players.values[0].togglePlaying 
+										}
+
+										BubbleButton {
+											id: nextBtn 
+											label: "󰒭"
+											anchors.left: pauseBtn.right
+											anchors.top: parent.top
+											anchors.margins: {
+												bottom: 100
+											}
+											bg_color: Colors.backgroundC
+											onClick: Mpris.players.values[0].next
+										}
+									}
+								}
 							}
 						}
 					}
@@ -348,19 +665,23 @@ Scope {
 								spacing: 5
 
 								Text {
-									anchors.horizontalCenter: parent.horizontalCenter
+									Layout.alignment: Qt.AlignCenter
+									font.family: "Jetbrains Mono"
 									text: "Please enter the password for '" + netPswdMenu.net.name + "'"
 
 								}
 								Text {
 									id: wrongPswd
-									anchors.horizontalCenter: parent.horizontalCenter
+									Layout.alignment: Qt.AlignCenter
 									visible: false
+									font.family: "Jetbrains Mono"
 									text: "Wrong password! Please try again!"
 									color: Colors.dangerC
 								}
 								
-								Rectangle {
+								Bubble {
+									Layout.alignment: Qt.AlignCenter
+									anchors.verticalCenter: undefined
 									implicitWidth: passwordInput.width + 20
 									implicitHeight: passwordInput.height + 2 * 7.5
 									border.color: Colors.shadowC
@@ -381,46 +702,30 @@ Scope {
 								}
 								
 								RowLayout {
-									anchors.horizontalCenter: parent.horizontalCenter
-									Rectangle {
+									Layout.alignment: Qt.AlignCenter
+									BubbleButton {
 										implicitHeight: 25
 										implicitWidth: 100
 										border.color: Colors.shadowC
 										border.width: 2
 										radius: 6
-										color: Colors.backgroundC
-										Text {
-											anchors.centerIn: parent
-											text: "Connect"
-										}
-										
-										MouseArea {
-											anchors.fill: parent
-											onClicked: () => 
-											{
-												wrongPswd.visible = false;
-												netPswdMenu.manualConnect = true;
-												netPswdMenu.net.connectWithPsk(passwordInput.text);
-												netPswdMenu.visible = false;
-											}
+										bg_color: Colors.backgroundC
+										label: "Connect"
+										onClick: () => 
+										{
+											wrongPswd.visible = false;
+											netPswdMenu.manualConnect = true;
+											netPswdMenu.net.connectWithPsk(passwordInput.text);
+											netPswdMenu.visible = false;
 										}
 									}
 
-									Rectangle {
+									BubbleButton {
 										implicitHeight: 25
 										implicitWidth: 100
-										border.color: Colors.shadowC
-										border.width: 2
-										color: Colors.dangerC
-										radius: 6
-										Text {
-											anchors.centerIn: parent
-											text: "Cancel"
-										}
-										MouseArea {
-											anchors.fill: parent
-											onClicked: netPswdMenu.visible = false
-										}
+										label: "Cancel"
+										bg_color: Colors.dangerC
+										onClick: function () {netPswdMenu.visible = false;}
 									}
 								}
 							}
@@ -432,6 +737,7 @@ Scope {
 				PopupWindow {
 					id: networkMenu
 					anchor.window: bar 
+					grabFocus: true
 					anchor.rect.x: parentWindow.width - width - 10
 					anchor.rect.y: parentWindow.height + 10
 					implicitWidth: 250
@@ -451,7 +757,7 @@ Scope {
 							spacing: 5
 
 							Repeater{
-								model: networks
+								model: networks.length > 10 ? networks.slice(0, 10) : networks.length > 10 ? networks.slice(0, 10) : networks
 								delegate: Item {
 									id: networkDelegate
 									implicitWidth: networkBubble.width
@@ -465,7 +771,7 @@ Scope {
 										anchors.centerIn: parent
 										implicitWidth: networkBubbleText.width + 2 * 40
 										implicitHeight: networkBubbleText.height + 2 * 10
-										color: parent.deleteUnlocked ? Colors.dangerC :parent.network.connected ? Colors.connected : parent.network.stateChanging ? Colors.connecting: parent.deleteUnlocked ? Colors.dangerC : networkBubbleHoverHandler.hovered ? Colors.hoverC : Colors.backgroundC//parent.network.connected ? Colors.connected : parent.network.stateChanging ? Colors.connecting: parent.deleteUnlocked ? Colors.dangerC : Colors.backgroundC
+										color: parent.deleteUnlocked ? Colors.dangerC :parent.network.connected ? Colors.connected : parent.network.stateChanging ? Colors.connecting: parent.deleteUnlocked ? Colors.dangerC : networkBubbleHoverHandler.hovered ? Colors.hoverC : Colors.backgroundC
 										Text {
 											id: networkBubbleText
 											anchors {
@@ -477,6 +783,7 @@ Scope {
 											}
 											color: Colors.shadowC
 											text: network.name
+											font.family: "Jetbrains Mono"
 											elide: Text.ElideRight
                 									horizontalAlignment: Text.AlignLeft
 										}
@@ -521,7 +828,8 @@ Scope {
 				PopupWindow {
 					id: bltMenu
 					anchor.window: bar 
-					anchor.rect.x: parentWindow.width - width - 10
+					grabFocus: true
+					anchor.rect.x: parentWindow.width - width - 62.5
 					anchor.rect.y: parentWindow.height + 10
 					implicitWidth: 250
     					implicitHeight: bltContentColumn.implicitHeight + 10
@@ -540,7 +848,7 @@ Scope {
 							spacing: 5
 
 							Repeater{
-								model: Bluetooth.devices.values
+								model: Bluetooth.devices.values.length > 10 ? Bluetooth.devices.values.slice(0,10) : Bluetooth.devices.values
 								delegate: Item {
 									id: bltDelegate
 									implicitWidth: bltBubble.width
@@ -554,7 +862,7 @@ Scope {
 										anchors.centerIn: parent
 										implicitWidth: bltBubbleText.width + 2 * 40
 										implicitHeight: bltBubbleText.height + 2 * 10
-										color: parent.deleteUnlocked ? Colors.dangerC :parent.device.connected ? Colors.connected : parent.device.pairing ? Colors.connecting: parent.deleteUnlocked ? Colors.dangerC : bltBubbleHoverHandler.hovered ? Colors.hoverC : Colors.backgroundC//parent.blt.connected ? Colors.connected : parent.blt.stateChanging ? Colors.connecting: parent.deleteUnlocked ? Colors.dangerC : Colors.backgroundC
+										color: parent.deleteUnlocked ? Colors.dangerC :parent.device.connected ? Colors.connected : parent.device.pairing ? Colors.connecting: parent.deleteUnlocked ? Colors.dangerC : bltBubbleHoverHandler.hovered ? Colors.hoverC : Colors.backgroundC
 										Text {
 											id: bltBubbleText
 											anchors {
@@ -565,6 +873,7 @@ Scope {
 											    rightMargin: 10
 											}
 											color: Colors.shadowC
+											font.family: "Jetbrains Mono"
 											text: bltDelegate.device.connected ? bltDelegate.device.name + " " + bltDelegate.device.battery * 100 + "%": bltDelegate.device.name
 											elide: Text.ElideRight
                 							horizontalAlignment: Text.AlignLeft
@@ -603,6 +912,7 @@ Scope {
 
 				PopupWindow {
 					id: powerMenu 
+					grabFocus: true
 					anchor.window: bar 
 					anchor.rect.x: parentWindow.width
 					anchor.rect.y: parentWindow.height
@@ -624,10 +934,10 @@ Scope {
 
 							Repeater{
 								model: [
-									{text: "Logout         󰍃", func: () => {logoutProc.running = true;}},
-									{text: "Shut down   󰐥", func: () => {powerOffProc.running = true;}},
-									{text: "Reboot        󰜉", func: () => {rebootProc.running = true;}},
-									{text: "Lock            󰌾", func: () => {lockProc.running = true;}},
+									{text: "Logout    󰍃", func: () => {logoutProc.running = true;}},
+									{text: "Shut down 󰐥", func: () => {powerOffProc.running = true;}},
+									{text: "Reboot    󰜉", func: () => {rebootProc.running = true;}},
+									{text: "Lock      󰌾", func: () => {lockProc.running = true;}},
 								]
 								delegate: Item {
 									id: powerDelegate 
@@ -653,6 +963,8 @@ Scope {
 											    rightMargin: 10
 											}
 											color: Colors.shadowC
+											font.family: "Jetbrains Mono"
+											font.pointSize: 8
 											text: powerDelegate.powerOption.text
 											elide: Text.ElideRight
                 							horizontalAlignment: Text.AlignCenter
@@ -760,8 +1072,8 @@ Scope {
 		running: true
 		repeat: true
 		onTriggered: () => {
-			Bluetooth.defaultAdapter.discovering = true;
-			Bluetooth.defaultAdapter.discoverable = true;
+			if (!Bluetooth.defaultAdapter.discovering) Bluetooth.defaultAdapter.discovering = true;
+			if (!Bluetooth.defaultAdapter.discoverable) Bluetooth.defaultAdapter.discoverable = true;
 
 			let activeAdapter = false;
 			for (let i = 0; i < Bluetooth.adapters.values.length; i++)
@@ -821,6 +1133,20 @@ Scope {
 		id: lockProc
   		running: false
   		command: [ "hyprlock" ]
+	}
+	
+	NotificationServer {
+		id: notificationServer
+		
+		onNotification: notification => {
+			notification.tracked = true
+			notifications.push(notification);
+			//console.log(notifications);
+		}
+
+		Component.onCompleted: {
+			console.log("NotificationServer initialized")
+		}
 	}
 
 }

@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-	property bool isDark: false 
+	property bool isDark: false
 	property string backgroundC: isDark ? "black": "white"
 	property string foregroundC: isDark ? "white": "dimgrey"
 	property string shadowC: isDark ? "white": "dark"
