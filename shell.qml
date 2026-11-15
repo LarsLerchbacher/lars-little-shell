@@ -14,6 +14,7 @@ import Quickshell.Services.Notifications
 import Quickshell.Services.Mpris 
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
+import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 
 Scope {
@@ -25,6 +26,8 @@ Scope {
 	property var bltDevices: []
 	property bool dnd: false 
 	property var notifications: []
+	property var sinks: []
+	property string soundState
 	function updateNetworks() {
 		let result = [];
 
@@ -41,6 +44,27 @@ Scope {
 
 			networks = result;
 		}
+	}
+	
+	function updateSinks() {
+		let result = []
+
+		for (let i = 0; i < Pipewire.nodes.values.length; i++) {
+			let node = Pipewire.nodes.values[i];
+
+			if (!node.isSink || node.isStream)
+				continue;
+
+			result.push(node);
+
+		}
+		sinks = result;
+		
+		sinkTracker.objects.values = [Pipewire.defaultSink, Pipewire.preferredDefaultAudioSink];
+		let volume = Pipewire.preferredDefaultAudioSink?.audio?.volume ?? 0;
+		let muted = Pipewire.preferredDefaultAudioSink?.audio?.muted ?? true;
+		soundState = muted ? "󰖁" : volume >= 0.5 ? "󰕾" : volume >= 0.25 ? "󰖀" : volume > 0 ? "󰕿" : "󰖁";
+
 	}
 	
 	Component.onCompleted: updateNetworks()
@@ -79,7 +103,7 @@ Scope {
 
 					MouseArea {
 						anchors.fill: clock
-						onClicked: { powerMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; netPswdMenu.visible = false; multiPurpPopup.visible = !multiPurpPopup.visible; }
+						onClicked: {soundMenu.visible = false; powerMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; netPswdMenu.visible = false; multiPurpPopup.visible = !multiPurpPopup.visible; }
 					}
 				}
 
@@ -94,7 +118,7 @@ Scope {
 					fontSize: 12
 					fontColor: Colors.foregroundC
 					bg_color: Colors.backgroundC
-					onClick: () => {netPswdMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false;powerMenu.visible = !powerMenu.visible;}
+					onClick: () => {soundMenu.visible = false; netPswdMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false;powerMenu.visible = !powerMenu.visible;}
 				}
 				
 				BubbleButton {
@@ -108,7 +132,7 @@ Scope {
 					fontSize: 16
 					fontColor: Colors.foregroundC
 					bg_color: Colors.backgroundC
-					onClick: () => {netPswdMenu.visible = false; powerMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false; networkMenu.visible = !networkMenu.visible;}
+					onClick: () => {soundMenu.visible = false; netPswdMenu.visible = false; powerMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false; networkMenu.visible = !networkMenu.visible;}
 				}				
 
 				BubbleButton {
@@ -122,12 +146,27 @@ Scope {
 					fontSize: 14
 					fontColor: Colors.foregroundC
 					anchors.verticalCenter: parent.verticalCenter
-					onClick: () => {netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; bltMenu.visible = !bltMenu.visible;}
+					onClick: () => {soundMenu.visible = false; netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; bltMenu.visible = !bltMenu.visible;}
 				}				
+				
+				BubbleButton {
+					id: sound 
+					anchors.right: bluetooth.left
+					width: 40
+					height: 40
+					anchors.margins: 10
+					label: soundState
+					fontSize: 14
+					fontColor: Colors.foregroundC
+					bg_color: Colors.backgroundC
+					anchors.verticalCenter: parent.verticalCenter
+					onClick: () => {bltMenu.visible = false; netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; soundMenu.visible = !soundMenu.visible;}
+					
+				}
 
 				Bubble {
 					id: battery 
-					anchors.right: bluetooth.left
+					anchors.right: sound.left
 					anchors.margins: 10
 					width: batteryText.width + 2 * 10
 					height: 40
@@ -497,7 +536,7 @@ Scope {
 											
 											Timer {
 												interval: Mpris.players.values[0].isPlaying ? 500 : 2000
-												running: !nothingPlaying.visible
+												running: !nothingPlaying.visible && multiPurpPopup.visible
 												repeat: true
 												onTriggered: {
 													musicControl.value = Mpris.players.values[0].position;
@@ -849,6 +888,120 @@ Scope {
 				}	
 
 				PopupWindow {
+					id: soundMenu
+					anchor.window: bar 
+					grabFocus: true
+					anchor.rect.x: parentWindow.width
+					anchor.rect.y: parentWindow.height + 10
+					implicitWidth: 450
+    				implicitHeight: soundContent.implicitHeight + 10
+					visible: false 
+					color: "transparent"
+					Rectangle {
+						id: soundContent 
+						color: "transparent"
+						implicitHeight: Math.max(
+							soundContentColumn.implicitHeight,
+							volumeSliderBubble.implicitHeight
+						) + 20
+						implicitWidth: soundContentColumn.width + 30 + volumeSliderBubble.width
+
+						Bubble {
+							id: volumeSliderBubble
+							anchors.verticalCenter: undefined
+							anchors.top: parent.top
+							anchors.left: parent.left
+							anchors.margins: 10
+							width: volumeControl.implicitWidth + 20
+							height: volumeControl.implicitHeight + 20
+							implicitWidth: volumeControl.implicitWidth + 20
+							implicitHeight: volumeControl.implicitHeight + 20
+							Slider {
+								id: volumeControl
+								implicitHeight: sliderBackground.implicitHeight
+								implicitWidth: sliderBackground.implicitWidth
+								anchors.centerIn: parent
+								background: Bubble {
+									id: sliderBackground
+									anchors.verticalCenter: undefined
+									x: volumeControl.leftPadding
+									y: volumeControl.topPadding + volumeControl.availableHeight / 2 - height / 2
+									implicitWidth: 250
+									implicitHeight: 20
+									width: volumeControl.availableWidth
+									height: implicitHeight
+									
+									Rectangle {
+										width: volumeControl.visualPosition * parent.width
+										height: parent.height
+										color: Colors.connected
+										border.color: Colors.shadowC
+										border.width: 2
+										radius: 6
+									}
+								}
+								
+								handle: Bubble {
+									anchors.verticalCenter: undefined
+									x: volumeControl.leftPadding + volumeControl.visualPosition * (volumeControl.availableWidth - width)
+									y: volumeControl.topPadding + volumeControl.availableHeight / 2 - height / 2
+									implicitWidth: 26
+									implicitHeight: 26	
+									color: volumeControl.pressed ? Colors.hoverC : Colors.backgroundC
+								}
+								
+								onMoved: { Pipewire.preferredDefaultAudioSink.audio.volume = position; }
+								
+								Timer {
+									interval: 100
+									running: volumeControl.visible
+									repeat: true
+									onTriggered: {
+										volumeControl.value = Pipewire.preferredDefaultAudioSink.audio.volume;
+									}
+								}
+							}	
+						}
+
+						ColumnLayout{
+							id: soundContentColumn 
+							implicitWidth: soundBubble.width
+							anchors {
+								verticalCenter: parent.verticalCenter
+								left: volumeSliderBubble.right
+								margins: 5
+							}
+							spacing: 5
+
+							Repeater{
+								model: sinks.length > 10 ? sinks.slice(0,10) : sinks
+								delegate: Item {
+									id: soundDelegate
+									required property var modelData
+									property var sink: modelData
+									BubbleButton {
+										id: soundBubble
+										Layout.alignment: Qt.AlignHCenter
+										width: 125
+										height: 40
+										bg_color: soundDelegate.sink === Pipewire.preferredDefaultAudioSink ? Colors.connected : Colors.backgroundC
+										label: soundDelegate.sink.nickname || soundDelegate.sink.description || soundDelegate.sink.name
+										fontSize: 8
+										fontColor: Colors.shadowC
+										onClick: () => Pipewire.preferredDefaultAudioSink = sink;
+									}
+									implicitWidth: soundBubble.width
+									implicitHeight: soundBubble.height
+
+								}
+							}
+						}
+							
+					}
+				}	
+				
+
+				PopupWindow {
 					id: powerMenu 
 					grabFocus: true
 					anchor.window: bar 
@@ -1002,6 +1155,14 @@ Scope {
 		}
 	}	
 	
+	// Sound
+	Timer {
+		interval: 1000
+		running: true
+		repeat: true
+		onTriggered: root.updateSinks();
+	}	
+	
 	// Bluetooth 
 
 	Timer {
@@ -1086,5 +1247,10 @@ Scope {
 			console.log("NotificationServer initialized")
 		}
 	}
+	
+	PwObjectTracker {
+		id: sinkTracker
+		objects: sinks
+	}	
 
 }
