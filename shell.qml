@@ -82,110 +82,49 @@ Scope {
 						onClicked: { powerMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; netPswdMenu.visible = false; multiPurpPopup.visible = !multiPurpPopup.visible; }
 					}
 				}
-				
-				Bubble {
-					id: power 
+
+				BubbleButton {
+					id: power
+					anchors.verticalCenter: parent.verticalCenter
 					anchors.right: parent.right
 					anchors.margins: 20
 					width: 40
-					height: 40
-
-					Rectangle {
-						anchors.centerIn: parent
-						width: parent.width / 3 * 2
-						height: parent.height / 3 * 2
-						radius: parent.radius
-						color: powerHover.hovered ? Colors.hoverC : Colors.backgroundC
-						Text {
-							anchors.centerIn: parent
-							text: "⏻"
-							color: powerHover.hovered ? Colors.backgroundC : Colors.foregroundC
-							font.pointSize: 16
-							font.bold: true
-						}
-					}
-
-					HoverHandler {
-						id: powerHover
-					}
-
-					MouseArea {
-						id: powerMouse
-						anchors.fill: power 
-						onClicked: () => {netPswdMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false;powerMenu.visible = !powerMenu.visible;}
-					}
-				}
-
-				Bubble {
-					id: network 
-					anchors.right: power.left
-					anchors.margins: 10
-					width: 40
-					height: 40
-
-					Rectangle {
-						anchors.centerIn: parent
-						width: parent.width / 3 * 2
-						height: parent.height / 3 * 2
-						radius: parent.radius
-						color: netHover.hovered ? Colors.hoverC : Colors.backgroundC
-						Text {
-							id: networkText
-							anchors.centerIn: parent
-							text: networkState
-							font.family: "JetBrainsMono Nerd Font"
-							color: netHover.hovered ? Colors.backgroundC : Colors.foregroundC
-							font.pointSize: 16
-							font.bold: true
-						}
-					}
-
-					HoverHandler {
-						id: netHover
-					}
-
-					MouseArea {
-						id: netMouse 
-						anchors.fill: network 
-						onClicked: () => {netPswdMenu.visible = false; powerMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false; networkMenu.visible = !networkMenu.visible;}
-					}
+					height: 40	
+					label: "⏻"
+					fontSize: 12
+					fontColor: Colors.foregroundC
+					bg_color: Colors.backgroundC
+					onClick: () => {netPswdMenu.visible = false; networkMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false;powerMenu.visible = !powerMenu.visible;}
 				}
 				
-				Bubble {
-					id: bluetooth 
+				BubbleButton {
+					id: network
+					anchors.right: power.left
+					anchors.verticalCenter: parent.verticalCenter
+					width: 40
+					height: 40
+					anchors.margins: 10
+					label: networkState
+					fontSize: 16
+					fontColor: Colors.foregroundC
+					bg_color: Colors.backgroundC
+					onClick: () => {netPswdMenu.visible = false; powerMenu.visible = false; bltMenu.visible = false; multiPurpPopup.visible = false; networkMenu.visible = !networkMenu.visible;}
+				}				
+
+				BubbleButton {
+					id: bluetooth
 					anchors.right: network.left
 					anchors.margins: 10
 					width: 40
 					height: 40
+					label: bltState
+					bg_color: Colors.backgroundC
+					fontSize: 14
+					fontColor: Colors.foregroundC
+					anchors.verticalCenter: parent.verticalCenter
+					onClick: () => {netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; bltMenu.visible = !bltMenu.visible;}
+				}				
 
-					Rectangle {
-						anchors.centerIn: parent
-						width: parent.width / 3 * 2
-						height: parent.height / 3 * 2
-						radius: parent.radius
-						color: bltHover.hovered ? Colors.hoverC : Colors.backgroundC
-						Text {
-							id: bltText 
-							anchors.centerIn: parent
-							text: bltState 
-							font.family: "JetBrainsMono Nerd Font"
-							color: bltHover.hovered ? Colors.backgroundC : Colors.foregroundC
-							font.pointSize: 16
-							font.bold: true
-						}
-					}
-
-					HoverHandler {
-						id: bltHover
-					}
-
-					MouseArea {
-						id: bltMouse 
-						anchors.fill: bluetooth 
-						onClicked: () => {netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; bltMenu.visible = !bltMenu.visible;}
-					}
-				}	
-				
 				Bubble {
 					id: battery 
 					anchors.right: bluetooth.left

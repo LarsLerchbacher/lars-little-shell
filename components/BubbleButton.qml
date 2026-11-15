@@ -8,6 +8,8 @@ Bubble {
 	required property string label 
 	required property var onClick
 	required property var bg_color
+	property int fontSize
+	property var fontColor
 	width: 30
 	height: 30
 	anchors.verticalCenter: undefined
@@ -17,7 +19,8 @@ Bubble {
 		anchors.centerIn: parent
 		text: label
 		font.family: "JetBrainsMono Nerd Font"
-		color: Colors.shadowC
+		font.pointSize: fontSize
+		color: fontColor || Colors.shadowC
 	}
 	MouseArea {
 		anchors.fill: parent 
