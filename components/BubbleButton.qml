@@ -28,7 +28,7 @@ Bubble {
 	}
 	MouseArea {
 		anchors.fill: parent 
-		onClicked: onClick()
+		onClicked: root.onClick()
 	}
 	HoverHandler {
 		id: hover 

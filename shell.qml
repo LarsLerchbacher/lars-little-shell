@@ -608,106 +608,30 @@ Scope {
 					WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 					visible: false
 					color: "transparent"
-					onVisibleChanged: {
-						if (visible) {
-							passwordInput.forceActiveFocus()
-						}
-					}
 					
 					Connections {
 						target: netPswdMenu.net
 						function onConnectionFailed(reason)
 						{
-							if (reason === ConnectionFailReason.NoSecrets) {
-								netPswdMenu.visible = true
-								if (netPswdMenu.manualConnect) wrongPswd.visible = true; else wrongPswd.visible = false;
-							}
+							console.error(`could not connect to ${netPswdMenu.net.name}`);
+							netPswdMenu.visible = true;
 						}
 					}
 
-					Bubble {
-						id: netPswdBox 
-						anchors.centerIn: parent
-						width: parent.width - 9
-						height: parent.height - 9
-						Rectangle {
-							id: netPswdContent 
-							anchors.centerIn: parent
-							color: "transparent"
-							ColumnLayout {
-								anchors {
-									horizontalCenter: parent.horizontalCenter
-									verticalCenter: parent.verticalCenter
-								}
-								spacing: 5
-
-								Text {
-									Layout.alignment: Qt.AlignCenter
-									font.family: "Jetbrains Mono"
-									text: "Please enter the password for '" + netPswdMenu.net.name + "'"
-
-								}
-								Text {
-									id: wrongPswd
-									Layout.alignment: Qt.AlignCenter
-									visible: false
-									font.family: "Jetbrains Mono"
-									text: "Wrong password! Please try again!"
-									color: Colors.dangerC
-								}
-								
-								Bubble {
-									Layout.alignment: Qt.AlignCenter
-									anchors.verticalCenter: undefined
-									implicitWidth: passwordInput.width + 20
-									implicitHeight: passwordInput.height + 2 * 7.5
-									border.color: Colors.shadowC
-									border.width: 2
-									radius: 6
-									TextInput {
-										anchors.centerIn: parent
-										id: passwordInput
-										width: parent.parent.width - 20
-										echoMode: TextInput.Password
-										font.pointSize:12
-										passwordCharacter: "*"
-										color: Colors.shadowC	
-										activeFocusOnPress: true
-										activeFocusOnTab: true
-										focus: networkMenu.visible
-									}
-								}
-								
-								RowLayout {
-									Layout.alignment: Qt.AlignCenter
-									BubbleButton {
-										implicitHeight: 25
-										implicitWidth: 100
-										border.color: Colors.shadowC
-										border.width: 2
-										radius: 6
-										bg_color: Colors.backgroundC
-										label: "Connect"
-										onClick: () => 
-										{
-											wrongPswd.visible = false;
-											netPswdMenu.manualConnect = true;
-											netPswdMenu.net.connectWithPsk(passwordInput.text);
-											netPswdMenu.visible = false;
-										}
-									}
-
-									BubbleButton {
-										implicitHeight: 25
-										implicitWidth: 100
-										label: "Cancel"
-										bg_color: Colors.dangerC
-										onClick: function () {netPswdMenu.visible = false;}
-									}
-								}
-							}
+					PasswordBubble {
+						id: netPswdBox
+						msg: "Please enter the password for '" + netPswdMenu.net.name + "'" 
+						error: "Wrong password! Please try again!"
+						isError: false
+						panel: netPswdMenu
+						onSubmit: (pswd) => {
+							netPswdBox.isError = true;
+							netPswdMenu.manualConnect = true;
+							netPswdMenu.visible = false; 
+							netPswdMenu.net.connectWithPsk(toString(pswd));
 						}
 					}
+					
 				}
 
 
@@ -762,7 +686,7 @@ Scope {
 											text: network.name
 											font.family: "Jetbrains Mono"
 											elide: Text.ElideRight
-                									horizontalAlignment: Text.AlignLeft
+                							horizontalAlignment: Text.AlignLeft
 										}
 
 										HoverHandler {
@@ -780,6 +704,7 @@ Scope {
 													if (networkDelegate.deleteUnlocked) {net.forget();networkDelegate.deleteUnlocked = false;}
 													else if (net.connected) net.disconnect();
 													else {
+														networkMenu.visible = false;
 														if (net.security === WifiSecurityType.Open) net.connect();
 														else {
 															netPswdMenu.net = net;
