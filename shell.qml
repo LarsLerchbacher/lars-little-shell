@@ -50,7 +50,7 @@ Scope {
 				return a.ssid.localCompare(b.ssid);
 			})
 
-			networks = [];//result;
+			networks = result;
 		}
 	}
 	
