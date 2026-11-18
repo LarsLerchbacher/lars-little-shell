@@ -11,9 +11,14 @@ Bubble {
 	height: parent.height - 9
 	required property string msg
 	required property string error
+	required property string submitText
 	signal submit(string pswd)
+	signal cancel()
+	signal select(string selection)
 	property bool isError
-	required property var panel 
+	property bool hasSelection
+	property var selection
+	property int idx: 0
 
 
 	Rectangle {
@@ -26,6 +31,38 @@ Bubble {
 				verticalCenter: parent.verticalCenter
 			}
 			spacing: 5
+			
+			RowLayout {
+				id: selectionList
+				visible: hasSelection && selection.length > 0
+				Layout.alignment: Qt.AlignCenter
+				BubbleButton {
+					id: prev
+					label: "<"
+					bg_color: Colors.backgroundC
+					fontColor: Colors.foregroundC
+					fontSize: 12
+					onClick: () => { if (idx > 0) idx--; }
+				}
+				Bubble {
+					width: 80
+					height: 40
+					Text {
+						anchors.centerIn: parent
+						text: selection[idx].displayName || "Unknown";
+						font.family: "Jetbrains Mono"
+						font.pointSize: 8
+					}
+				}
+				BubbleButton {
+					id: next 
+					label: ">"
+					bg_color: Colors.backgroundC
+					fontColor: Colors.foregroundC
+					fontSize: 12
+					onClick: () => { if (idx < selection.size - 1) idx++; }
+				}
+			}
 
 			Text {
 				Layout.alignment: Qt.AlignCenter
@@ -76,7 +113,7 @@ Bubble {
 					border.width: 2
 					radius: 6
 					bg_color: Colors.backgroundC
-					label: "Connect"
+					label: submitText
 					onClick: () => submit(passwordInput.text)
 				}
 
@@ -85,7 +122,7 @@ Bubble {
 					implicitWidth: 100
 					label: "Cancel"
 					bg_color: Colors.dangerC
-					onClick: function () {panel.visible = false;}
+					onClick: cancel
 				}
 			}
 		}

@@ -15,6 +15,7 @@ import Quickshell.Services.Mpris
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
+ import Quickshell.Services.Polkit
 import Quickshell.Wayland
 
 Scope {
@@ -41,8 +42,15 @@ Scope {
 			for (let j = 0; j < device.networks.values.length; j++) {
 				result.push(device.networks.values[j]);
 			}
+			
+			networks = networks.sort((a,b) => {
+				if (a.known.localCompare(b.known) !== 0) return a.known.localCompare(b.known);
+				if (a.connected.localCompare(b.connected) !== 0) return a.connected.localCompare(b.connected);
+				if (a.strength.localCompare(b.strength) !== 0) return a.strength.localCompare(b.strength);
+				return a.ssid.localCompare(b.ssid);
+			})
 
-			networks = result;
+			networks = [];//result;
 		}
 	}
 	
@@ -622,17 +630,48 @@ Scope {
 						id: netPswdBox
 						msg: "Please enter the password for '" + netPswdMenu.net.name + "'" 
 						error: "Wrong password! Please try again!"
+						submitText: "Connect"
 						isError: false
-						panel: netPswdMenu
+						onCancel: netPswdMenu.visible = false;
 						onSubmit: (pswd) => {
 							netPswdBox.isError = true;
 							netPswdMenu.manualConnect = true;
 							netPswdMenu.visible = false; 
-							netPswdMenu.net.connectWithPsk(toString(pswd));
+							netPswdMenu.net.connectWithPsk(pswd);
 						}
 					}
 					
 				}
+				
+			PanelWindow {
+					id: polkitAuthMenu 
+					property var req: ({name: "Unknown request"})
+					implicitWidth: 500
+					implicitHeight: 300
+					WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+					visible: polkit.isActive && !polkit.flow.isSuccessfull
+					color: "transparent"
+					
+					PasswordBubble {
+						id: polkitPswdBox
+						msg: polkit.flow.message 
+						submitText: "Authenticate"
+						error: "Wrong password! Please try again!"
+						isError: polkit.flow.failed
+						hasSelection: true
+						selection: polkit.flow.identities
+						onSelect: (selection) => {polkit.flow.selectedIdentity = selection};
+						onCancel: () => {
+							polkit.flow.cancelAuthenticationRequest();
+							polkitAuthMenu.visible = false;
+						}
+						onSubmit: (pswd) => {
+							console.log(Object.keys(polkit.flow.identities[0]));
+							polkit.flow.submit(pswd);
+						}
+					}
+					
+				}	
 
 
 				PopupWindow {
@@ -656,6 +695,19 @@ Scope {
 								verticalCenter: parent.verticalCenter
 							}
 							spacing: 5
+							
+							Bubble {
+								id: noNetwork
+								width: 160
+								height: 40
+								visible: networks.length === 0
+								Text {
+									anchors.centerIn: parent
+									font.family: "Jetbrains Mono"
+									font.pointSize: 8
+									text: "No network available"
+								}	
+							}
 
 							Repeater{
 								model: networks.length > 10 ? networks.slice(0, 10) : networks.length > 10 ? networks.slice(0, 10) : networks
@@ -748,6 +800,20 @@ Scope {
 								verticalCenter: parent.verticalCenter
 							}
 							spacing: 5
+							
+							Bubble {
+								id: noBltDevice
+								width: 200
+								height: 40
+								visible: Bluetooth.deivces.values.length === 0
+								Text {
+									anchors.centerIn: parent
+									font.family: "Jetbrains Mono"
+									font.pointSize: 7
+									text: "No bluetooth device available"
+								}	
+							}
+							
 
 							Repeater{
 								model: Bluetooth.devices.values.length > 10 ? Bluetooth.devices.values.slice(0,10) : Bluetooth.devices.values
@@ -816,9 +882,9 @@ Scope {
 					id: soundMenu
 					anchor.window: bar 
 					grabFocus: true
-					anchor.rect.x: parentWindow.width
+					anchor.rect.x: parentWindow.width - (soundContent.implicitWidth + 90) / 2
 					anchor.rect.y: parentWindow.height + 10
-					implicitWidth: 450
+					implicitWidth: soundContent.implicitWidth
     				implicitHeight: soundContent.implicitHeight + 10
 					visible: false 
 					color: "transparent"
@@ -837,6 +903,7 @@ Scope {
 							anchors.top: parent.top
 							anchors.left: parent.left
 							anchors.margins: 10
+							visible: sinks.length > 0
 							width: volumeControl.implicitWidth + 20
 							height: volumeControl.implicitHeight + 20
 							implicitWidth: volumeControl.implicitWidth + 20
@@ -893,10 +960,27 @@ Scope {
 							implicitWidth: soundBubble.width
 							anchors {
 								verticalCenter: parent.verticalCenter
-								left: volumeSliderBubble.right
+								left: sinks.length > 0? volumeSliderBubble.right : undefined
+								centerIn: sinks.length === 0? parent : undefined
 								margins: 5
 							}
 							spacing: 5
+
+							Bubble {
+								id: noSoundDevice
+								Layout.alignment: Qt.AlignCenter
+
+								width: 160
+								height: 40
+								visible: sinks.length === 0
+								Text {
+									anchors.centerIn: parent
+									font.family: "Jetbrains Mono"
+									font.pointSize: 7
+									text: "No sound device available"
+								}	
+							}	
+							
 
 							Repeater{
 								model: sinks.length > 10 ? sinks.slice(0,10) : sinks
@@ -1177,5 +1261,8 @@ Scope {
 		id: sinkTracker
 		objects: sinks
 	}	
-
+	
+	PolkitAgent {
+		id: polkit
+	}
 }
