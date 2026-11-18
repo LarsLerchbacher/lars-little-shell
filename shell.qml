@@ -40,16 +40,30 @@ Scope {
 
 			device.scannerEnabled = true;
 			for (let j = 0; j < device.networks.values.length; j++) {
-				result.push(device.networks.values[j]);
+				if (device.networks.values[j] !== null)
+					result.push(device.networks.values[j]);
 			}
 			
-			networks = networks.sort((a,b) => {
-				if (a.known.localCompare(b.known) !== 0) return a.known.localCompare(b.known);
-				if (a.connected.localCompare(b.connected) !== 0) return a.connected.localCompare(b.connected);
-				if (a.strength.localCompare(b.strength) !== 0) return a.strength.localCompare(b.strength);
-				return a.ssid.localCompare(b.ssid);
-			})
-
+			result.sort((a,b) => {
+				if (a.known !== b.known)
+				{
+					if (a.known)
+						return -1;
+					else
+						return 1;
+				}
+				if (a.connected !== b.connected)
+				{
+					if (a.connected)
+						return -1;
+					else
+						return 1;
+				}
+				if (a.strength !== b.strength) return a.strength - b.strength;
+				if (a.ssid !== undefined && b.ssid !== undefined)
+					return a.ssid.localCompare(b.ssid);
+				else return 0;
+			});
 			networks = result;
 		}
 	}
@@ -805,7 +819,7 @@ Scope {
 								id: noBltDevice
 								width: 200
 								height: 40
-								visible: Bluetooth.deivces.values.length === 0
+								visible: Bluetooth.devices.values.length === 0
 								Text {
 									anchors.centerIn: parent
 									font.family: "Jetbrains Mono"
