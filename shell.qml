@@ -374,22 +374,22 @@ Scope {
 										font.bold: true
 									}
 
-									Flickable {
+									ScrollView {
 										anchors.fill: parent
-										id: notificationFlickable
+										id: notificationScroll
 
 										Layout.preferredWidth: 330
 										Layout.preferredHeight: 280
 										Layout.minimumHeight: 0
 
 										clip: true
-										contentWidth: width
-										contentHeight: notificationColumn.implicitHeight
+										contentWidth: notifColumn.width
+										contentHeight: notifColumn.height
 
-										boundsBehavior: Flickable.StopAtBounds
 										anchors.margins: 10
 
 										ColumnLayout {
+											id: notfiColumn
 											spacing: 5
 											width: notificationScroll.availableWidth
 											Layout.alignment: Qt.AlignCenter
@@ -400,11 +400,11 @@ Scope {
 													Layout.alignment: Qt.AlignLeft
 													required property var modelData
 													height: 65
-													width: 325
+													width: 310
 													Bubble {
 														id: notificationBubble
 														Layout.alignment: Qt.AlignCenter
-														width: 325
+														width: 310
 														height: 65
 														Rectangle {
 															color: "transparent"
@@ -694,21 +694,23 @@ Scope {
 					grabFocus: true
 					anchor.rect.x: parentWindow.width - width - 10
 					anchor.rect.y: parentWindow.height + 10
-					implicitWidth: 250
-    					implicitHeight: networkContentColumn.implicitHeight + 10
+					implicitWidth: 160
+					implicitHeight: 400
 					visible: false 
 					color: "transparent"
-					Rectangle {
+					ScrollView {
 						id: networkContent 
-						anchors.centerIn: parent
-						color: "transparent"
+						anchors.fill: parent
+						anchors.margins: 5
+						clip: true
+						contentHeight: networkContentColumn.height
+						contentWidth: networkContentColumn.width
 						ColumnLayout{
 							id: networkContentColumn 
-							anchors {
-								horizontalCenter: parent.horizontalCenter
-								verticalCenter: parent.verticalCenter
-							}
+							anchors.centerIn: parent
+							width: networkContent.availableWidth
 							spacing: 5
+
 							
 							Bubble {
 								id: noNetwork
@@ -724,7 +726,7 @@ Scope {
 							}
 
 							Repeater{
-								model: networks.length > 10 ? networks.slice(0, 10) : networks.length > 10 ? networks.slice(0, 10) : networks
+								model: networks //networks.length > 10 ? networks.slice(0, 10) : networks.length > 10 ? networks.slice(0, 10) : networks
 								delegate: Item {
 									id: networkDelegate
 									implicitWidth: networkBubble.width
@@ -799,14 +801,17 @@ Scope {
 					grabFocus: true
 					anchor.rect.x: parentWindow.width - width - 62.5
 					anchor.rect.y: parentWindow.height + 10
-					implicitWidth: 250
-    					implicitHeight: bltContentColumn.implicitHeight + 10
+					implicitWidth: 160
+    					implicitHeight: 400
 					visible: false 
 					color: "transparent"
-					Rectangle {
+					ScrollView {
 						id: bltContent 
-						anchors.centerIn: parent
-						color: "transparent"
+						anchors.fill: parent
+						anchors.margins: 5
+						clip: true
+						contentHeight: bltContentColum.height
+						contentWidth: bltContentColum.width
 						ColumnLayout{
 							id: bltContentColumn 
 							anchors {
@@ -830,7 +835,7 @@ Scope {
 							
 
 							Repeater{
-								model: Bluetooth.devices.values.length > 10 ? Bluetooth.devices.values.slice(0,10) : Bluetooth.devices.values
+								model: Bluetooth.devices.values
 								delegate: Item {
 									id: bltDelegate
 									implicitWidth: bltBubble.width
@@ -856,7 +861,7 @@ Scope {
 											}
 											color: Colors.shadowC
 											font.family: "Jetbrains Mono"
-											text: bltDelegate.device.connected ? bltDelegate.device.name + " " + bltDelegate.device.battery * 100 + "%": bltDelegate.device.name
+											text: bltDelegate.device.connected ? bltDelegate.device.name + " " + bltDelegate.device.battery * 100 + "%" || bltDelegate.device.deviceName: bltDelegate.device.name || bltDelegate.device.deviceName
 											elide: Text.ElideRight
                 							horizontalAlignment: Text.AlignLeft
 										}
