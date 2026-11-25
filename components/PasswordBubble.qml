@@ -50,6 +50,7 @@ Bubble {
 					Text {
 						anchors.centerIn: parent
 						text: selection[idx].displayName || "Unknown";
+						color: Colors.shadowC
 						font.family: "Jetbrains Mono"
 						font.pointSize: 8
 					}
@@ -64,19 +65,39 @@ Bubble {
 				}
 			}
 
-			Text {
-				Layout.alignment: Qt.AlignCenter
-				font.family: "Jetbrains Mono"
-				text: msg
+			Rectangle {
+				width: root.width - 20
+				height: 40
+				color: "transparent"
+				Text {
+					anchors.fill: parent
+					Layout.alignment: Qt.AlignCenter
+					horizontalAlignment: Text.AlignHCenter
+					font.family: "Jetbrains Mono"
+					color: Colors.shadowC
+					wrapMode: Text.WordWrap
+					text: msg
+
+				}
 
 			}
-			Text {
-				id: wrongPswd
-				Layout.alignment: Qt.AlignCenter
+			
+			Rectangle {
 				visible: isError
-				font.family: "Jetbrains Mono"
-				text: error
-				color: Colors.dangerC
+				width: root.width - 20
+				height: 20
+				color: "transparent"
+				Text {
+					id: wrongPswd
+					anchors.fill: parent
+					Layout.alignment: Qt.AlignCenter
+					horizontalAlignment: Text.AlignHCenter
+					visible: isError
+					font.family: "Jetbrains Mono"
+					wrapMode: Text.WordWrap
+					text: error
+					color: Colors.dangerC
+				}
 			}
 			
 			Bubble {
@@ -90,7 +111,7 @@ Bubble {
 				TextInput {
 					anchors.centerIn: parent
 					id: passwordInput
-					width: parent.parent.width - 20
+					width: parent.parent.width - 80
 					echoMode: TextInput.Password
 					font.pointSize:12
 					passwordCharacter: "*"
@@ -101,6 +122,7 @@ Bubble {
 					Component.onCompleted: () => {
 						passwordInput.forceActiveFocus()
 					}
+					Keys.onPressed: (event) => {if (event.key === Qt.Key_Return) submit(passwordInput.text);}
 				}
 			}
 			

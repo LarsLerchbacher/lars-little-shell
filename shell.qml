@@ -350,6 +350,7 @@ Scope {
 											anchors.centerIn: parent
 											color: "transparent"
 											Text {
+												color: Colors.shadowC
 												anchors.centerIn: parent
 												text: "Calendar"
 											}
@@ -680,7 +681,6 @@ Scope {
 							polkitAuthMenu.visible = false;
 						}
 						onSubmit: (pswd) => {
-							console.log(Object.keys(polkit.flow.identities[0]));
 							polkit.flow.submit(pswd);
 						}
 					}
@@ -722,6 +722,7 @@ Scope {
 									font.family: "Jetbrains Mono"
 									font.pointSize: 8
 									text: "No network available"
+									color: Colors.shadowC
 								}	
 							}
 
@@ -822,14 +823,14 @@ Scope {
 							
 							Bubble {
 								id: noBltDevice
-								width: 200
+								width: 140
 								height: 40
 								visible: Bluetooth.devices.values.length === 0
 								Text {
 									anchors.centerIn: parent
 									font.family: "Jetbrains Mono"
 									font.pointSize: 7
-									text: "No bluetooth device available"
+									text: "No blt device available"
 								}	
 							}
 							
@@ -996,6 +997,7 @@ Scope {
 									anchors.centerIn: parent
 									font.family: "Jetbrains Mono"
 									font.pointSize: 7
+									color: Colors.shadowC
 									text: "No sound device available"
 								}	
 							}	
@@ -1268,7 +1270,6 @@ Scope {
 		onNotification: notification => {
 			notification.tracked = true
 			notifications.push(notification);
-			//console.log(notifications);
 		}
 
 		Component.onCompleted: {
