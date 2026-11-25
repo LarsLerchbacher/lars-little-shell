@@ -168,7 +168,16 @@ Scope {
 					fontSize: 14
 					fontColor: Colors.foregroundC
 					anchors.verticalCenter: parent.verticalCenter
-					onClick: () => {soundMenu.visible = false; netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; bltMenu.visible = !bltMenu.visible;}
+					onClick: (event) => {
+						if (event.button === Qt.LeftButton) 
+						{
+							soundMenu.visible = false; netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; bltMenu.visible = !bltMenu.visible;
+						}
+						else 
+						{
+							Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;		
+						}
+					}
 				}				
 				
 				BubbleButton {
@@ -860,7 +869,7 @@ Scope {
 											    leftMargin: 10
 											    rightMargin: 10
 											}
-											color: Colors.shadowC
+											color: Colors.foregroundC
 											font.family: "Jetbrains Mono"
 											text: bltDelegate.device.connected ? bltDelegate.device.name + " " + bltDelegate.device.battery * 100 + "%" || bltDelegate.device.deviceName: bltDelegate.device.name || bltDelegate.device.deviceName
 											elide: Text.ElideRight

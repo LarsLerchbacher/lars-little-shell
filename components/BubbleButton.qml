@@ -28,7 +28,17 @@ Bubble {
 	}
 	MouseArea {
 		anchors.fill: parent 
-		onClicked: root.onClick()
+		acceptedButtons: Qt.LeftButton | Qt.RightButton
+		onClicked: (event) => {
+			try {
+				root.onClick(event);
+			}
+			catch (e)
+			{
+				root.onClick();
+			}
+		}
+
 	}
 	HoverHandler {
 		id: hover 
