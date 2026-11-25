@@ -50,7 +50,7 @@ Bubble {
 					Text {
 						anchors.centerIn: parent
 						text: selection[idx].displayName || "Unknown";
-						color: Colors.shadowC
+						color: Colors.foregroundC
 						font.family: "Jetbrains Mono"
 						font.pointSize: 8
 					}
@@ -74,7 +74,7 @@ Bubble {
 					Layout.alignment: Qt.AlignCenter
 					horizontalAlignment: Text.AlignHCenter
 					font.family: "Jetbrains Mono"
-					color: Colors.shadowC
+					color: Colors.foregroundC
 					wrapMode: Text.WordWrap
 					text: msg
 

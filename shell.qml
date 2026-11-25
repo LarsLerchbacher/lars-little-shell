@@ -176,6 +176,7 @@ Scope {
 						else 
 						{
 							Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled;		
+							root.bltDeivces = [];
 						}
 					}
 				}				
@@ -645,7 +646,6 @@ Scope {
 						target: netPswdMenu.net
 						function onConnectionFailed(reason)
 						{
-							console.error(`could not connect to ${netPswdMenu.net.name}`);
 							netPswdMenu.visible = true;
 						}
 					}
@@ -839,6 +839,7 @@ Scope {
 									anchors.centerIn: parent
 									font.family: "Jetbrains Mono"
 									font.pointSize: 7
+									color: Colors.foregroundC
 									text: "No blt device available"
 								}	
 							}
@@ -1006,7 +1007,7 @@ Scope {
 									anchors.centerIn: parent
 									font.family: "Jetbrains Mono"
 									font.pointSize: 7
-									color: Colors.shadowC
+									color: Colors.foregroundC
 									text: "No sound device available"
 								}	
 							}	
@@ -1092,7 +1093,7 @@ Scope {
 											    leftMargin: 10
 											    rightMargin: 10
 											}
-											color: Colors.shadowC
+											color: Colors.foregroundC
 											font.family: "Jetbrains Mono"
 											font.pointSize: 8
 											text: powerDelegate.powerOption.text
@@ -1210,27 +1211,35 @@ Scope {
 		running: true
 		repeat: true
 		onTriggered: () => {
-			if (!Bluetooth.defaultAdapter.discovering) Bluetooth.defaultAdapter.discovering = true;
-			if (!Bluetooth.defaultAdapter.discoverable) Bluetooth.defaultAdapter.discoverable = true;
-
-			let activeAdapter = false;
-			for (let i = 0; i < Bluetooth.adapters.values.length; i++)
+			if (!Bluetooth.defaultAdapter.enabled)
 			{
-				let device = Bluetooth.adapters.values[i];
-				if (device.enabled === true)
+				root.bltDevices = {};
+				bltState = "󰂲";
+			}
+			else
+			{
+				if (!Bluetooth.defaultAdapter.discovering) Bluetooth.defaultAdapter.discovering = true;
+				if (!Bluetooth.defaultAdapter.discoverable) Bluetooth.defaultAdapter.discoverable = true;
+
+				let activeAdapter = false;
+				for (let i = 0; i < Bluetooth.adapters.values.length; i++)
 				{
-					activeAdapter = true;
+					let device = Bluetooth.adapters.values[i];
+					if (device.enabled === true)
+					{
+						activeAdapter = true;
+					}
+
 				}
 
+				if (activeAdapter) 
+				{
+					bltState = "󰂯";
+					Bluetooth.defaultAdapter.discovering = true;
+					Bluetooth.defaultAdapter.discoverable = true;
+				}
+				else  bltState = "󰂲";
 			}
-
-			if (activeAdapter) 
-			{
-				bltState = "󰂯";
-				Bluetooth.defaultAdapter.discovering = true;
-				Bluetooth.defaultAdapter.discoverable = true;
-			}
-			else  bltState = "󰂲";
 		}
 	}	
 	Niri {

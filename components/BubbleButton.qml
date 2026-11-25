@@ -23,7 +23,7 @@ Bubble {
 		font.family: "JetBrainsMono Nerd Font"
 		elide: Text.ElideRight
 		font.pointSize: fontSize
-		color: fontColor || Colors.shadowC
+		color: fontColor || Colors.foregroundC
 		horizontalAlignment: isLeft? Text.AlignLeft : Text.AlignCenter 
 	}
 	MouseArea {
