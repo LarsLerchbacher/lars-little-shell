@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
+import QtMultimedia
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Io
@@ -27,6 +28,7 @@ Scope {
 	property var bltDevices: []
 	property bool dnd: false 
 	property var notifications: []
+	property var previewNotifies: []
 	property var sinks: []
 	property string soundState
 	function updateNetworks() {
@@ -400,7 +402,7 @@ Scope {
 										anchors.margins: 10
 
 										ColumnLayout {
-											id: notfiColumn
+											id: notifColumn
 											spacing: 5
 											width: notificationScroll.availableWidth
 											Layout.alignment: Qt.AlignCenter
@@ -667,7 +669,7 @@ Scope {
 					
 				}
 				
-			PanelWindow {
+				PanelWindow {
 					id: polkitAuthMenu 
 					property var req: ({name: "Unknown request"})
 					implicitWidth: 500
@@ -696,6 +698,128 @@ Scope {
 					
 				}	
 
+				PopupWindow {
+					id: notifPreview
+					implicitWidth: 280
+					implicitHeight: 350
+					anchor.window: bar
+					anchor.rect.x: parentWindow.width - width - 10
+					anchor.rect.y: parentWindow.height + 10
+					visible: root.previewNotifies.length > 0
+
+					color: "transparent"
+
+					ScrollView {
+						anchors.fill: parent
+						id: notificationPrevScroll
+
+						Layout.preferredWidth: 280
+						Layout.preferredHeight: 280
+						Layout.minimumHeight: 0
+
+						clip: true
+						contentWidth: notifPrevColumn.width
+						contentHeight: notifPrevColumn.height
+
+						anchors.margins: 10
+
+						ColumnLayout {
+							id: notifPrevColumn
+							spacing: 5
+							width: notificationPrevScroll.availableWidth
+
+							Repeater {
+								model: root.previewNotifies
+								delegate: Item {
+									Layout.alignment: Qt.AlignLeft
+									required property var modelData
+									height: 65
+									width: 250
+
+									Bubble {
+										id: notificationPrevBubble
+										Layout.alignment: Qt.AlignCenter
+										width: 250
+										height: 65
+										Timer {
+										    interval: 10000
+										    running: true
+										    repeat: false
+										    onTriggered: {
+											root.previewNotifies = root.previewNotifies.filter(
+											    notification => notification !== modelData
+											)
+										    }
+										}
+										Rectangle {
+											color: "transparent"
+											anchors.fill: parent
+											anchors.margins: {
+												left: 10
+												right: 10
+											}
+											RowLayout {
+												anchors.fill: parent
+												spacing: 10
+												Image {
+													id: notifPrevImg
+													source: modelData.appIcon
+													sourceSize.width: modelData.appIcon != "" ? 50 : 0
+													sourceSize.height: modelData.appIcon != "" ? 50 : 0
+												}
+												
+												ColumnLayout {
+													RowLayout {
+														Layout.preferredWidth: 300 - notifPrevImg.sourceSize.width
+														Layout.alignment: Qt.AlignTop
+														
+														Text {
+															text: modelData.appName												
+															color: Colors.foregroundC
+															Layout.alignment: Qt.AlignLeft
+														}
+														Rectangle {
+															id: prevCloseBtn
+															Layout.alignment: Qt.AlignRight
+															anchors.margins: 5
+															color: prevNotCloseHover.hovered? Colors.dangerC : Colors.backgroundC
+															border.color: Colors.dangerC
+															border.width: 2
+															radius: 6
+															implicitWidth: 20
+															implicitHeight: 20
+															Text {
+																id: prevCloseNot
+																anchors.centerIn: parent
+																text: "X"
+																color: prevNotCloseHover.hovered? Colors.backgroundC : Colors.dangerC
+															}
+															MouseArea {
+																anchors.fill: prevCloseBtn 
+																onClicked: () => { root.previewNotifies = root.previewNotifies.filter(notification => notification !== modelData) }
+
+															}
+															
+															HoverHandler {
+																id: prevNotCloseHover
+															}
+														}
+													}
+													Text {
+														color: Colors.foregroundC
+														text: modelData.summary
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+
+
+				}
 
 				PopupWindow {
 					id: networkMenu
@@ -1204,7 +1328,6 @@ Scope {
 	}	
 	
 	// Bluetooth 
-
 	Timer {
 		id: bltTimer
 		interval: 1000
@@ -1286,8 +1409,10 @@ Scope {
 		id: notificationServer
 		
 		onNotification: notification => {
-			notification.tracked = true
-			notifications.push(notification);
+			notification.tracked = true;
+			notificationSound.play();
+			root.notifications.push(notification);
+			root.previewNotifies = [...root.previewNotifies, notification]
 		}
 
 		Component.onCompleted: {
@@ -1302,5 +1427,11 @@ Scope {
 	
 	PolkitAgent {
 		id: polkit
+	}
+	SoundEffect {
+	    id: notificationSound
+
+	    source: "file:///home/lars/.config/quickshell/notification.wav"
+	    volume: 0.5
 	}
 }
