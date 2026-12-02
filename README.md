@@ -1,7 +1,8 @@
 Lars Little Shell
 =================
 
-A small niri shell made for my laptop's rice.
+A small shell for my niri desktop made with quickshell.
+This project was built manually. I only used AI for debugging purposes.
 
 Usage:
 clone into `$XDG_CONFIG_HOME/quickshell`<br>
