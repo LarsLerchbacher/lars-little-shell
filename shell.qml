@@ -991,7 +991,7 @@ Scope {
 							}
 
 							Repeater{
-								model: networks //networks.length > 10 ? networks.slice(0, 10) : networks.length > 10 ? networks.slice(0, 10) : networks
+								model: networks
 								delegate: Item {
 									id: networkDelegate
 									implicitWidth: networkBubble.width

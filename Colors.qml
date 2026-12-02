@@ -28,7 +28,6 @@ QtObject {
 
 	readonly property var jsonData: loadConfig()
 	
-	//property bool isDark: jsonData.isDark || true
 	property string backgroundC: jsonData.background || "white"
 	property string foregroundC: jsonData.foreground || "dimgrey"
 	property string shadowC: jsonData.shadow || "dark"
