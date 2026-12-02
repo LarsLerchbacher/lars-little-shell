@@ -31,6 +31,10 @@ Scope {
 	property var previewNotifies: []
 	property var sinks: []
 	property string soundState
+	property var dates: []
+	property int year: 2026
+	property int month: 12
+	property var months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "Ocotber", "November", "December"]
 	function updateNetworks() {
 		let result = [];
 
@@ -89,6 +93,41 @@ Scope {
 		let muted = Pipewire.preferredDefaultAudioSink?.audio?.muted ?? true;
 		soundState = muted ? "󰖁" : volume >= 0.5 ? "󰕾" : volume >= 0.25 ? "󰖀" : volume > 0 ? "󰕿" : "󰖁";
 
+	}
+
+	function updateCalendar() 
+	{
+
+		if (month > 12)
+		{
+			month -= 12;
+			year++;
+		}
+		else if (month < 1)
+		{
+			month += 12;
+			year--;
+		}
+
+		const today = new Date();
+
+		const calendarDate = new Date(year, month - 1, 1);
+
+		let newDates = [[], [], [], [], [], [], []]
+
+		for (let wd = 0; wd < 7; wd++)
+		{
+			let newDate = new Date(year, month - 1, 1);
+			newDate.setDate(newDate.getDate() + (wd - newDate.getDay()));
+			newDates[wd][0] = new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate());
+			for (let i = 1; i < 6; i++)
+			{
+				newDate.setDate(newDates[wd][i - 1].getDate() + 7);
+				newDates[wd][i] = new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate());
+			}
+		}
+		
+		dates = newDates;
 	}
 	
 	Component.onCompleted: updateNetworks()
@@ -358,13 +397,91 @@ Scope {
 										Layout.alignment: Qt.AlignCenter
 										width: parent.width - 9
 										height: parent.height - 9
-										Rectangle {
-											anchors.centerIn: parent
-											color: "transparent"
-											Text {
-												color: Colors.shadowC
+										ColumnLayout {
+											anchors.fill: parent
+											width: parent.width
+											height: parent.height - 20
+											spacing: 10
+											RowLayout {
+												Layout.alignment: Qt.AlignCenter
+												width: parent.width
+												height: 30
+												Layout.topMargin: 10
+												BubbleButton {
+													Layout.alignment: Qt.AlignCenter
+													label: "<"	
+													onClick: () => {root.month--;root.updateCalendar();}
+													bg_color: Colors.backgroundC
+												}
+												BubbleButton {
+													Layout.alignment: Qt.AlignCenter
+													bg_color: Colors.backgroundC
+													label: `${root.months[root.month - 1]} ${root.year}`
+													onClick: () => {root.month = new Date().getMonth(); root.year = new Date().getFullYear(); updateCalendar();}
+													width: 160
+													height: 30
+												}
+												BubbleButton {
+													Layout.alignment: Qt.AlignCenter
+													label: ">"	
+													onClick: () => {root.month++;root.updateCalendar();}
+													bg_color: Colors.backgroundC
+												}
+											}
+											Rectangle {
 												anchors.centerIn: parent
-												text: "Calendar"
+												width: parent.parent.width - 100
+												height: parent.parent.height - 150
+												color: "transparent"
+												RowLayout {
+													id: calRow
+													anchors.fill: parent
+													Repeater {
+														anchors.fill: parent
+														model: [0, 1, 2, 3, 4, 5, 6] 
+														delegate: Item {
+															height: parent.height
+															width: parent.width / 9
+															required property var modelData
+															ColumnLayout {
+																id: calCol
+																anchors.centerIn: parent
+																width: parent.width
+																height: calRow.width
+																Text {
+																	height: 10
+																	Layout.alignment: Qt.AlignHCenter
+																	property var days: ["S", "M", "T", "W", "T", "F", "S"]
+																	text: days[modelData]
+																	horizontalAlignment: Text.AlignCenter
+																	color: Colors.foregroundC
+																	width: parent.width
+																	font.family: "Jetbraisn Mono"
+																	font.bold: true
+																}
+																Repeater {
+																	Layout.alignment: Qt.AlignHCenter
+																	height: 10
+																	model: root.dates[modelData]
+																	delegate: Item {
+																		Layout.alignment: Qt.AlignCenter
+																		height: 10
+																		width: parent.width
+																		required property var modelData
+																		Text {
+																			anchors.centerIn: parent
+																			horizontalAlignment: Text.AlignCenter
+																			font.family: "Jetbraisn Mono"
+																			text: modelData.getDate()
+																			font.bold: modelData.getFullYear() === new Date().getFullYear() && modelData.getMonth() === new Date().getMonth() && modelData.getDate() === new Date().getDate() && new Date().getMonth() === root.month - 1
+																			color: font.bold ? Colors.connected : Colors.foregroundC
+																		}
+																	}
+																}
+															}
+														}
+													}
+												}
 											}
 										}
 									}
@@ -1318,6 +1435,13 @@ Scope {
 			}
 		}
 	}	
+
+	Timer {
+		interval: 1000
+		running: true
+		repeat: true
+		onTriggered: root.updateCalendar();
+	}
 	
 	// Sound
 	Timer {

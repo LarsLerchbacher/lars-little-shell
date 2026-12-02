@@ -11,8 +11,10 @@ Bubble {
 	property int fontSize
 	property var fontColor
 	property bool isLeft
-	width: 30
-	height: 30
+	property double setWidth
+	property double setHeight
+	width: setWidth || 30
+	height: setHeight || 30
 	anchors.verticalCenter: undefined
 
 	color: hover.hovered ? Colors.hoverC : bg_color
