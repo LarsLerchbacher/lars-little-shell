@@ -236,10 +236,24 @@ Scope {
 					onClick: () => {bltMenu.visible = false; netPswdMenu.visible = false; networkMenu.visible = false; powerMenu.visible = false; multiPurpPopup.visible = false; soundMenu.visible = !soundMenu.visible;}
 					
 				}
+				
+				BubbleButton {
+					id: dndButton
+					anchors.right: sound.left
+					width: 40
+					height: 40
+					anchors.margins: 10
+					label: !root.dnd ? "" : ""
+					fontSize: 14
+					fontColor: Colors.foregroundC
+					bg_color: Colors.backgroundC
+					anchors.verticalCenter: parent.verticalCenter
+					onClick: (event) => { if (event.button === Qt.LeftButton) root.dnd = !root.dnd; }
+				}
 
 				Bubble {
 					id: battery 
-					anchors.right: sound.left
+					anchors.right: dndButton.left
 					anchors.margins: 10
 					width: batteryText.width + 2 * 10
 					height: 40
@@ -555,7 +569,7 @@ Scope {
 																
 																ColumnLayout {
 																	RowLayout {
-																		Layout.preferredWidth: 300 - notifImg.sourceSize.width
+																		Layout.preferredWidth: 300 - (notifImg.sourceSize.width || 0)
 																		Layout.alignment: Qt.AlignTop
 																		
 																		Text {
@@ -822,7 +836,7 @@ Scope {
 					anchor.window: bar
 					anchor.rect.x: parentWindow.width - width - 10
 					anchor.rect.y: parentWindow.height + 10
-					visible: root.previewNotifies.length > 0
+					visible: root.previewNotifies.length > 0 && !root.dnd
 
 					color: "transparent"
 
@@ -1534,9 +1548,9 @@ Scope {
 		
 		onNotification: notification => {
 			notification.tracked = true;
-			notificationSound.play();
 			root.notifications.push(notification);
 			root.previewNotifies = [...root.previewNotifies, notification]
+			if (!root.dnd) { notificationSound.play(); }
 		}
 
 		Component.onCompleted: {

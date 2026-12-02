@@ -46,7 +46,7 @@ Bubble {
 				}
 				Bubble {
 					width: 80
-					height: 40
+					height: 30
 					Text {
 						anchors.centerIn: parent
 						text: selection[idx].displayName || "Unknown";
@@ -128,6 +128,7 @@ Bubble {
 			
 			RowLayout {
 				Layout.alignment: Qt.AlignCenter
+				Layout.topMargin: 25
 				BubbleButton {
 					implicitHeight: 25
 					implicitWidth: 100
